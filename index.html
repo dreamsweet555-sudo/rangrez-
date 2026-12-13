@@ -558,6 +558,27 @@ body.onhome #fxcat,body.onhome #panel,body.onhome nav,body.onhome #bfxc,body.onh
 .shs #bsave{border:2px dashed var(--accent);color:var(--accent)}
 .shs #bdel{border:2px dashed #ef4444;color:#f87171}
 .shs #binv{border:2px dashed var(--muted);color:var(--muted)}
+
+/* magnet toggle (top centre of the canvas) */
+#magbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--accent);color:var(--on-accent);font-weight:700;font-size:13px;white-space:nowrap}
+#magbtn[hidden]{display:none}
+#magbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#magbtn.off{background:var(--surface);color:var(--muted)}
+#magbtn.off span{text-decoration:line-through}
+
+/* geometric shapes toolbar (Builder) */
+.sbtb{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain}
+.sbtb::-webkit-scrollbar{display:none}
+.sbt{flex:none;width:56px;height:58px;border-radius:12px;background:#2a2a2e;border:2px solid transparent;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;font-size:9.5px;font-weight:700;white-space:nowrap}
+.sbt svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sbt.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.sbt.ring:not(.on){border-color:var(--accent)}
+.sbsep{flex:none;width:1px;background:var(--line);margin:6px 2px}
+.sbset{border:1px solid var(--line);border-radius:12px;padding:8px 10px 10px;margin:0 0 8px}
+.sbsn{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 2px}
+.sbsw{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.sbsw button{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);padding:0}
+.sbsw button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 </style>
 </head>
 <body>
@@ -576,6 +597,7 @@ body.onhome #fxcat,body.onhome #panel,body.onhome nav,body.onhome #bfxc,body.onh
 <header>
   <button class="ic" id="tohome" aria-label="Close"><svg viewBox="0 0 32 32"><path d="M8 8l16 16M24 8L8 24"/></svg></button>
   <div class="pill"><button class="ic" id="undo" disabled aria-label="Undo"><svg viewBox="0 0 32 32"><path d="M12 9L5 16l7 7M5 16h15a6 6 0 010 12h-3"/></svg></button><button class="ic" id="redo" disabled aria-label="Redo"><svg viewBox="0 0 32 32"><path d="M20 9l7 7-7 7M27 16H12a6 6 0 000 12h3"/></svg></button></div>
+  <button id="magbtn" aria-label="Magnet snapping" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 3v8a7 7 0 0014 0V3h-4v8a3 3 0 01-6 0V3z"/><path d="M5 7h4M15 7h4"/></svg><span>Magnet</span></button>
   <span style="flex:1"></span>
   <button id="gear" hidden></button>
   
@@ -2572,7 +2594,7 @@ document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('inp
 new MutationObserver(sEnh).observe(document.body,{childList:true,subtree:true});sEnh();
 function anchorPos(o){const c=Math.cos(o.r),s=Math.sin(o.r),ax=o.ax||0,ay=o.ay||0;return[o.x+ax*o.w*c-ay*o.h*s,o.y+ax*o.w*s+ay*o.h*c]}
 function keepAnchor(o,A){const c=Math.cos(o.r),s=Math.sin(o.r),ax=o.ax||0,ay=o.ay||0;o.x=A[0]-ax*o.w*c+ay*o.h*s;o.y=A[1]-ax*o.w*s-ay*o.h*c}
-function snapResize(o,sx,sy,w,h,sc){const W=cv.width,H=cv.height,thr=8/sc,xs=[0,W/2,W],ys=[0,H/2,H],ws=[],hs=[];
+function snapResize(o,sx,sy,w,h,sc){if(window.MAGON===false){gd={xs:[],ys:[]};return{w,h}}const W=cv.width,H=cv.height,thr=8/sc,xs=[0,W/2,W],ys=[0,H/2,H],ws=[],hs=[];
   for(const q of ops){if(q===sel||(q.t!=='i'&&q.t!=='c'&&q.t!=='tx'))continue;if(q.t==='c'&&q.w>=W*.98&&q.h>=H*.98)continue;
     xs.push(q.x-q.w/2,q.x,q.x+q.w/2);ys.push(q.y-q.h/2,q.y,q.y+q.h/2);ws.push(q.w);hs.push(q.h)}
   const ax0=o.ax||0,ay0=o.ay||0,Ax=o.x+ax0*o.w,Ay=o.y+ay0*o.h,qx=sx*.5-ax0,qy=sy*.5-ay0;let cw=null,ch=null;
@@ -2586,7 +2608,7 @@ function snapResize(o,sx,sy,w,h,sc){const W=cv.width,H=cv.height,thr=8/sc,xs=[0,
   else{if(cw){w=cw.v;gd.xs=cw.l}if(ch){h=ch.v;gd.ys=ch.l}}
   return{w,h}}
 let snapK='';
-function snapMove(sc){const W=cv.width,H=cv.height,thr=12/sc,xs=[0,W/2,W],ys=[0,H/2,H],ext=o=>{const c=Math.abs(Math.cos(o.r||0)),n=Math.abs(Math.sin(o.r||0));return[(o.w*c+o.h*n)/2,(o.w*n+o.h*c)/2]},[hw,hh]=ext(sel);
+function snapMove(sc){if(window.MAGON===false){gd={xs:[],ys:[]};snapK='';return}const W=cv.width,H=cv.height,thr=12/sc,xs=[0,W/2,W],ys=[0,H/2,H],ext=o=>{const c=Math.abs(Math.cos(o.r||0)),n=Math.abs(Math.sin(o.r||0));return[(o.w*c+o.h*n)/2,(o.w*n+o.h*c)/2]},[hw,hh]=ext(sel);
   for(const o of ops){if(o===sel||o.hidden||(o.t!=='i'&&o.t!=='c'&&o.t!=='tx'))continue;if(o.t==='c'&&o.w>=W*.98&&o.h>=H*.98)continue;
     const[a,b]=ext(o);xs.push(o.x-a,o.x,o.x+a);ys.push(o.y-b,o.y,o.y+b)}
   let gx=null,gy=null,bx=thr,by=thr,dx=0,dy=0;
@@ -3057,7 +3079,7 @@ function hGo(i){if(i<0||i>=HS.length)return;const st=HS[i];hBusy=true;
     sel=st.sel&&ops.includes(st.sel)?st.sel:null;
     HI=i;hLast=st.sig;hPend='';lyM=false;lyMo=null;{const m=$('#lym');if(m)m.hidden=true}lySig='';cvK=null;
     refresh();
-    if(tool!=='none'&&LTOOLS.includes(tool)&&!sel)goTab('none');else{try{panel()}catch(e){}}
+    if(tool!=='none'&&tool!=='sbe'&&LTOOLS.includes(tool)&&!sel)goTab('none');else{try{panel()}catch(e){}}
     try{pfRef()}catch(e){}try{if(lyOpen())lyRender()}catch(e){}
     draw();hBtns();
     /* re-baseline: code may lazily add default props while redrawing; that must not count as a new user step */
@@ -4613,15 +4635,19 @@ function build(sources,opts){
     var clean=[0];ts.forEach(function(t){if(t-clean[clean.length-1]>1e-4)clean.push(t)});
     if(1-clean[clean.length-1]>1e-4)clean.push(1);else clean[clean.length-1]=1;
     g.pieces=[];
-    for(var i=0;i<clean.length-1;i++){raw.push({g:g,pb:sub(g.b,clean[i],clean[i+1]),j:i});g.pieces.push(null)}});
+    for(var i=0;i<clean.length-1;i++){raw.push({g:g,pb:sub(g.b,clean[i],clean[i+1]),j:i,t0:clean[i],t1:clean[i+1]});g.pieces.push(null)}});
   var nP=raw.length*2,par=new Int32Array(nP),grid={},cell=EPS;
   for(var q=0;q<nP;q++)par[q]=q;
   function fnd(x){while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x}
   function ptOf(q){var r=raw[q>>1];return(q&1)?[r.pb[6],r.pb[7]]:[r.pb[0],r.pb[1]]}
-  var P=new Array(nP);
+  var P=new Array(nP),EV=new Uint8Array(nP),SID=new Int32Array(nP),PID=new Int32Array(nP);
+  raw.forEach(function(r,ri){var g=r.g,Pp=g.pi>=0?sources[g.s].paths[g.pi]:null,closedP=Pp?Pp.closed:false,last=Pp?Pp.segs.length-1:0;
+    SID[2*ri]=SID[2*ri+1]=g.s;PID[2*ri]=PID[2*ri+1]=g.pi;
+    EV[2*ri]=(r.t0>1e-9||g.virt||g.pi<0||(!closedP&&g.k===0))?1:0;
+    EV[2*ri+1]=(r.t1<1-1e-9||g.virt||g.pi<0||(!closedP&&g.k===last))?1:0});
   for(var q2=0;q2<nP;q2++){var p=ptOf(q2);P[q2]=p;var cx=Math.floor(p[0]/cell),cy=Math.floor(p[1]/cell);
     for(var di=-1;di<=1;di++)for(var dj=-1;dj<=1;dj++){var l=grid[(cx+di)+'_'+(cy+dj)];if(!l)continue;
-      for(var k=0;k<l.length;k++){var o=l[k];if(Math.hypot(P[o][0]-p[0],P[o][1]-p[1])<EPS){var ra=fnd(q2),rb=fnd(o);if(ra!==rb)par[ra]=rb}}}
+      for(var k=0;k<l.length;k++){var o=l[k];var dd2=Math.hypot(P[o][0]-p[0],P[o][1]-p[1]);if(dd2<EPS){if(dd2>1e-6&&!EV[q2]&&!EV[o]&&SID[q2]===SID[o]&&PID[q2]===PID[o]&&PID[q2]>=0)continue;var ra=fnd(q2),rb=fnd(o);if(ra!==rb)par[ra]=rb}}}
     (grid[cx+'_'+cy]||(grid[cx+'_'+cy]=[])).push(q2)}
   var nid={},nodes=[],sumx=[],sumy=[],cnt=[],nodeOf=new Int32Array(nP);
   for(var q3=0;q3<nP;q3++){var r0=fnd(q3),id=nid[r0];if(id===undefined){id=nodes.length;nid[r0]=id;nodes.push(null);sumx.push(0);sumy.push(0);cnt.push(0)}
@@ -4664,11 +4690,40 @@ function faces(G){
   for(var e=0;e<nE;e++){out[G.edges[e].a].push(2*e);out[G.edges[e].b].push(2*e+1)}
   var pos={},wrap=function(d){while(d>Math.PI)d-=2*Math.PI;while(d<=-Math.PI)d+=2*Math.PI;return d},TW=Math.PI-1e-6;
   var ka={},ks={};
-  for(var hh=0;hh<2*nE;hh++){var bz=heBez(G,hh),an=tanAt(bz,true);if(an>TW)an-=2*Math.PI;ka[hh]=an;ks[hh]=wrap(secondAng(bz,true)-an)}
+  var PR=Math.max(2,EPS*3); /* probe distance: far enough to ignore node-snapping noise, short enough to stay local */
+  function probeAng(bz){var pl=[];flatten(bz,.02,pl,true);var p0=pl[0],k=1;while(k<pl.length-1&&Math.hypot(pl[k][0]-p0[0],pl[k][1]-p0[1])<PR)k++;
+    var a=Math.atan2(pl[k][1]-p0[1],pl[k][0]-p0[0]);if(Math.hypot(pl[k][0]-p0[0],pl[k][1]-p0[1])<1e-9)a=tanAt(bz,true);return a}
+  for(var hh=0;hh<2*nE;hh++){var bz=heBez(G,hh),an=probeAng(bz);if(an>TW)an-=2*Math.PI;ka[hh]=an;ks[hh]=wrap(secondAng(bz,true)-an)}
+  /* far-direction probe: angle of the point reached by walking `L` px along the SAME source curve (through following nodes).
+     Used to order edges that leave a node in (nearly) the same direction, e.g. an arc tangent to a line. */
+  var FL=Math.max(14,EPS*10),fcache={};
+  function farAng(h){if(fcache[h]!==undefined)return fcache[h];
+    var start=heFrom(G,h),p0=G.nodes[start],acc=0,cur=h,res=null,last=null;
+    for(var step=0;step<14&&res===null;step++){
+      var bz=heBez(G,cur),pl=[];flatten(bz,.3,pl,true);
+      for(var i=1;i<pl.length;i++){var d=Math.hypot(pl[i][0]-pl[i-1][0],pl[i][1]-pl[i-1][1]);last=pl[i];
+        if(d>0&&acc+d>=FL){var t=(FL-acc)/d;res=Math.atan2(pl[i-1][1]+(pl[i][1]-pl[i-1][1])*t-p0[1],pl[i-1][0]+(pl[i][0]-pl[i-1][0])*t-p0[0]);break}acc+=d}
+      if(res!==null)break;
+      var v=heTo(G,cur),inA=Math.atan2(bz[7]-bz[5]||bz[7]-bz[3]||bz[7]-bz[1],bz[6]-bz[4]||bz[6]-bz[2]||bz[6]-bz[0]),eo=G.edges[cur>>1].owners,best=-1,bt=1e9;
+      var lo=out[v];for(var q=0;q<lo.length;q++){var h2=lo[q];if((h2>>1)===(cur>>1))continue;
+        var ow2=G.edges[h2>>1].owners,share=false;for(var x=0;x<eo.length&&!share;x++)for(var y=0;y<ow2.length;y++)if(eo[x].s===ow2[y].s&&eo[x].pi===ow2[y].pi&&eo[x].pi>=0){share=true;break}
+        if(!share)continue;var turn=Math.abs(wrap(ka[h2]-inA));if(turn<bt){bt=turn;best=h2}}
+      if(best<0||bt>1.3)break;cur=best}
+    if(res===null){res=last?Math.atan2(last[1]-p0[1],last[0]-p0[0]):ka[h]}
+    return fcache[h]=res}
+  var GT=.01; /* only near-identical directions (true tangent contact) are re-ordered by the far probe */
   for(var n=0;n<nN;n++){
     var l=out[n];l.sort(function(h1,h2){var a1=ka[h1],a2=ka[h2];
       if(Math.abs(a1-a2)<2e-6||Math.abs(Math.abs(a1-a2)-2*Math.PI)<2e-6){var d=ks[h1]-ks[h2];if(Math.abs(d)>1e-9)return d}
       return a1-a2});
+    if(l.length>2){ /* regroup runs of near-parallel half-edges (cyclically) and order each run by the far direction */
+      var m=l.length,gi=-1,gap=-1;
+      for(var s0=0;s0<m;s0++){var g0=wrap(ka[l[(s0+1)%m]]-ka[l[s0]]);if(g0<0)g0+=2*Math.PI;if(g0>=GT&&g0>gap){gap=g0;gi=s0}}
+      if(gi>=0){var rot=[];for(var r0=1;r0<=m;r0++)rot.push(l[(gi+r0)%m]);
+        var out2=[],run=[rot[0]];
+        var flush=function(){if(run.length>1){var base=ka[run[0]];run.sort(function(h1,h2){var d1=wrap(farAng(h1)-base),d2=wrap(farAng(h2)-base);if(Math.abs(d1-d2)>1e-7)return d1-d2;return ks[h1]-ks[h2]})}out2=out2.concat(run)};
+        for(var r1=1;r1<m;r1++){var dd=wrap(ka[rot[r1]]-ka[rot[r1-1]]);if(dd<0)dd+=2*Math.PI;if(dd<GT)run.push(rot[r1]);else{flush();run=[rot[r1]]}}
+        flush();l=out2;out[n]=l}}
     for(var i2=0;i2<l.length;i2++)pos[l[i2]]=i2}
   function next(h){var t=h^1,v=heFrom(G,t),l=out[v],i=pos[t];return l[(i-1+l.length)%l.length]}
   var vis=new Uint8Array(2*nE),cycles=[];
@@ -4778,7 +4833,7 @@ if(typeof module!=='undefined')module.exports=SBG;
    outline shapes / pen strokes) get a hatched preview -> on release the regions and their now-unneeded boundary
    segments are removed. Result is rebuilt as vector shape layers (cubic/line paths), never rasterised. */
 (function(){
-var SB={hard:true,on:false,G:null,rast:[],src:[],sel:new Set(),auto:true,tol:14,gap:6,gest:null,sig:'',raf:0,dirty:true,lastP:null,fp:new Map()};
+var SB={mode:'region',cr:null,hard:true,on:false,G:null,rast:[],src:[],sel:new Set(),auto:true,tol:14,gap:6,gest:null,sig:'',raf:0,dirty:true,lastP:null,fp:new Map()};
 var K=function(){var r=cv.getBoundingClientRect();return r.width?cv.width/r.width:1};   /* canvas px per screen px (includes zoom) */
 
 /* ---------- geometry of a shape index in unit space ---------- */
@@ -4883,16 +4938,90 @@ function rDelete(R,labels){
   if(n.cur){try{updLayerCur(n,1500)}catch(e){}}
   return[n]}
 
+
+function rrGeo(hx,hy,R){ /* R=[tl,tr,br,bl] signed radii (+convex, -concave); returns local-space segs */
+  var K=.5522847498,a=R.map(Math.abs),sg=[],Ln=function(x0,y0,x1,y1){if(Math.hypot(x1-x0,y1-y0)>1e-6)sg.push({b:SBG.lin(x0,y0,x1,y1),ln:true})},
+  Arc=function(p0,p3,c){if(Math.hypot(p3[0]-p0[0],p3[1]-p0[1])<1e-6)return;sg.push({b:[p0[0],p0[1],p0[0]+K*(p3[0]-c[0]),p0[1]+K*(p3[1]-c[1]),p3[0]+K*(p0[0]-c[0]),p3[1]+K*(p0[1]-c[1]),p3[0],p3[1]],ln:false})};
+  Ln(-hx+a[0],-hy,hx-a[1],-hy);
+  Arc([hx-a[1],-hy],[hx,-hy+a[1]],R[1]>=0?[hx-a[1],-hy+a[1]]:[hx,-hy]);
+  Ln(hx,-hy+a[1],hx,hy-a[2]);
+  Arc([hx,hy-a[2]],[hx-a[2],hy],R[2]>=0?[hx-a[2],hy-a[2]]:[hx,hy]);
+  Ln(hx-a[2],hy,-hx+a[3],hy);
+  Arc([-hx+a[3],hy],[-hx,hy-a[3]],R[3]>=0?[-hx+a[3],hy-a[3]]:[-hx,hy]);
+  Ln(-hx,hy-a[3],-hx,-hy+a[0]);
+  Arc([-hx,-hy+a[0]],[-hx+a[0],-hy],R[0]>=0?[-hx+a[0],-hy+a[0]]:[-hx,-hy]);
+  return sg}
+function borderSources(o,idx,out){
+  var T=cv.width/400,c=Math.cos(o.r||0),s=Math.sin(o.r||0),rad=(o.rad&&o.rad.length===4)?o.rad:[0,0,0,0],m=Math.min(o.w,o.h)/2;
+  ['bo','bi'].forEach(function(k){var b=o[k];if(!b||!(b.w>0))return;
+    var d=b.w*T/2,inner=k==='bi',hx=o.w/2+(inner?-d:d),hy=o.h/2+(inner?-d:d);if(hx<=1||hy<=1)return;
+    var R=rad.map(function(v){var ab=Math.abs(v/100*m),cx=v<0,n=cx?(inner?ab+d:Math.max(0,ab-d)):(inner?Math.max(0,ab-d):ab+d);return cx?-n:n});
+    var lim=Math.min(hx,hy);R=R.map(function(v){return Math.sign(v)*Math.min(Math.abs(v),lim)});
+    var M=function(x,y){if(o.fh)x=-x;if(o.fv)y=-y;return[o.x+x*c-y*s,o.y+x*s+y*c]};
+    var segs=rrGeo(hx,hy,R).map(function(g){var q=g.b,a0=M(q[0],q[1]),a1=M(q[2],q[3]),a2=M(q[4],q[5]),a3=M(q[6],q[7]);return{b:[a0[0],a0[1],a1[0],a1[1],a2[0],a2[1],a3[0],a3[1]],ln:g.ln}});
+    out.push({kind:'border',ref:o,bk:k,idx:idx,paths:[{closed:true,segs:segs}],virt:[],stw:b.w*T,fill:false,col:b.c||'#000',fcol:b.c||'#000',fo:1,so:(b.o==null?100:b.o)/100,cap:'square'})})}
+
+
+/* saved (traced) shapes carry up to ~3600 points. For the arrangement, thin them out to a sensible spacing in canvas px so
+   neighbouring points are never closer than the node-merge distance (otherwise a dense contour collapses). */
+function shpGeoFor(o){var e=SHP[o.shp];if(!e)return null;
+  if(!(Array.isArray(e[1])&&e[1].length>=6&&typeof e[2]!=='function'))return shpGeo(o.shp);
+  var eps=Math.max(.4,K()*.25),sp=Math.max(3,4.5*eps),H=2000/e[0],g=[],ks=[],conts=[e[1]];
+  if(Array.isArray(e[2]))e[2].forEach(function(d){if(d&&d.length>=6)conts.push(d)});
+  var key=[];conts.forEach(function(d){var n=d.length/2,per=0,i;for(i=0;i<n;i++){var j=(i+1)%n;per+=Math.hypot((d[2*j]-d[2*i])/2000*o.w,(d[2*j+1]-d[2*i+1])/H*o.h)}
+    var keep=Math.max(12,Math.ceil(per/sp)),m=Math.max(1,Math.floor(n/keep));key.push(m)});
+  var ck=key.join(','),c=e._dg||(e._dg={});if(c[ck])return c[ck];
+  conts.forEach(function(d,ci){var m=key[ci];if(m<=1){geoData(d,H,g);return}
+    var dd=[];for(var i=0;i<d.length/2;i+=m)dd.push(d[2*i],d[2*i+1]);geoData(dd,H,g)});
+  c[ck]=g;return g}
+
+/* ---------- outline (ring) shapes: a filled band with a hole is treated as a LINE (centre-line + stroke width) ----------
+   Otherwise the band is only a filled area: tapping the empty region inside, or crossing/scribbling its line, had nothing to remove. */
+function ringPoly(segs,n){var pts=[];segs.forEach(function(g,i){SBG.flatten(g.b,.4,pts,i===0)});
+  if(pts.length>1&&Math.hypot(pts[0][0]-pts[pts.length-1][0],pts[0][1]-pts[pts.length-1][1])<1e-6)pts.pop();
+  var L=[0],i;for(i=1;i<=pts.length;i++){var a=pts[i-1],b=pts[i%pts.length];L.push(L[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
+  var tot=L[pts.length],out=[],j=0;if(!(tot>0))return null;
+  for(i=0;i<n;i++){var d=tot*i/n;while(j<pts.length-1&&L[j+1]<d)j++;var a2=pts[j],b2=pts[(j+1)%pts.length],sl=L[j+1]-L[j],t=sl>0?(d-L[j])/sl:0;
+    out.push([a2[0]+(b2[0]-a2[0])*t,a2[1]+(b2[1]-a2[1])*t])}
+  return{pts:out,len:tot}}
+function pArea(p){var a=0;for(var i=0,n=p.length;i<n;i++){var q=p[i],r=p[(i+1)%n];a+=q[0]*r[1]-r[0]*q[1]}return a/2}
+function ringCenter(geoW,o){ /* geoW: contours already in canvas px. returns {segs,t} or null */
+  if(!geoW||geoW.length!==2)return null;
+  var A=geoW[0],B=geoW[1],pa=ringPoly(A.segs,2),pb=ringPoly(B.segs,2);if(!pa||!pb)return null;
+  var big=Math.abs(pArea(pa.pts))>=Math.abs(pArea(pb.pts))?A:B,small=big===A?B:A;
+  var N=Math.max(64,Math.min(360,Math.round(ringPoly(big.segs,2).len/Math.max(3,K()*1.2))));
+  var O=ringPoly(big.segs,N),I=ringPoly(small.segs,Math.max(N,200));if(!O||!I)return null;
+  var ins=SBG.pip||null;if(!ins)return null;
+  var d=[],mid=[];
+  O.pts.forEach(function(p){var best=1e18,bq=null,m=I.pts.length;
+    for(var k=0;k<m;k++){var q=I.pts[k],r=I.pts[(k+1)%m],h=SBG.distPL(p[0],p[1],q[0],q[1],r[0],r[1]);if(h.d<best){best=h.d;bq=[h.x,h.y]}}
+    d.push(best);mid.push([(p[0]+bq[0])/2,(p[1]+bq[1])/2])});
+  var ds=d.slice().sort(function(a,b){return a-b}),t=ds[Math.floor(ds.length/2)];
+  if(!(t>0.5)||t>.3*Math.min(o.w,o.h))return null;
+  var good=0;d.forEach(function(v){if(v>=.55*t&&v<=1.7*t)good++});if(good<d.length*.85)return null;
+  if(!SBG.pip(O.pts,I.pts[0][0],I.pts[0][1]))return null; /* hole must lie inside the outer contour */
+  var n=mid.length,P=function(k){return mid[(k%n+n)%n]},segs=[];
+  for(var k=0;k<n;k++){var p0=P(k-1),p1=P(k),p2=P(k+1),p3=P(k+2);
+    segs.push({b:[p1[0],p1[1],p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6,p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6,p2[0],p2[1]],ln:false})}
+  return{segs:segs,t:t}}
+
 /* ---------- eligible sources ---------- */
+function lyOf(o){for(var i=0;i<ops.length;i++)if(ops[i].id&&ops[i].id===o.lyid&&ops[i].t!=='s')return ops[i];return null}
 function eligible(o){
   if(!o||o.hidden)return null;
   if(o.t==='c'&&o.shp!==undefined&&SHP[o.shp]&&!o.pf){
     var st=o.st&&o.st.w>0,fo=(o.fo==null?100:o.fo)>0;if(!st&&!fo)return null;
     if(!(o.w>0&&o.h>0))return null;
-    if(o.id&&(ops.some(function(q){return q.lyid===o.id})||(typeof erOps==='function'&&erOps(o.id).length)))return null;
+    if(o.id&&typeof erOps==='function'&&erOps(o.id).length)return null;
     if(!shpGeo(o.shp))return null;return'shape'}
-  if(o.t==='s'&&!o.lyid&&(o.b||'pen')==='pen'&&!o.bs&&o.p&&o.p.length>2){
+  if(o.t==='s'&&(o.b||'pen')==='pen'&&!o.bs&&o.p&&o.p.length>2){
+    if(o.lyid){var L=lyOf(o);if(!L||L.hidden||!o.lp||o.lp.length<3||!L.rw||!L.rh)return null}
     try{if(typeof skEr==='function'&&skEr(o))return null}catch(e){}return'stroke'}
+  if((o.t==='c'||o.t==='i')&&o.shp===undefined&&!o.hidden&&o.w>0&&o.h>0&&((o.bi&&o.bi.w>0)||(o.bo&&o.bo.w>0))){
+    if(o.t==='i'&&o.bmode!=='rect')return null;
+    if(o.t==='c'&&!o.c&&o.bmode==='sil')return null;
+    if(o.id&&typeof erOps==='function'&&erOps(o.id).length)return null;
+    return'border'}
   return null}
 function rdp(P,e){if(P.length<3)return P.slice();var a=P[0],b=P[P.length-1],m=0,k=-1;
   for(var i=1;i<P.length-1;i++){var d=SBG.distPL(P[i][0],P[i][1],a[0],a[1],b[0],b[1]).d;if(d>m){m=d;k=i}}
@@ -4900,15 +5029,22 @@ function rdp(P,e){if(P.length<3)return P.slice();var a=P[0],b=P[P.length-1],m=0,
 function collect(){
   var T=cv.width/400,out=[];
   ops.forEach(function(o,idx){var kind=eligible(o);if(!kind)return;var S=null;
+    if(kind==='border'){borderSources(o,idx,out);return}
     if(kind==='shape'){
-      var geo=shpGeo(o.shp),c=Math.cos(o.r||0),s=Math.sin(o.r||0),w=o.w,h=o.h;
+      var geo=shpGeoFor(o),c=Math.cos(o.r||0),s=Math.sin(o.r||0),w=o.w,h=o.h;
       var M=function(u,v){var x=(u-.5)*w,y=(v-.5)*h;if(o.fh)x=-x;if(o.fv)y=-y;return[o.x+x*c-y*s,o.y+x*s+y*c]};
-      S={kind:kind,ref:o,idx:idx,paths:geo.map(function(ct){return{closed:ct.closed!==false,segs:ct.segs.map(function(g){var b=g.b,a0=M(b[0],b[1]),a1=M(b[2],b[3]),a2=M(b[4],b[5]),a3=M(b[6],b[7]);
-        return{b:[a0[0],a0[1],a1[0],a1[1],a2[0],a2[1],a3[0],a3[1]],ln:!!g.ln}})}}),virt:[],
+      var pathsW=geo.map(function(ct){return{closed:ct.closed!==false,segs:ct.segs.map(function(g){var b=g.b,a0=M(b[0],b[1]),a1=M(b[2],b[3]),a2=M(b[4],b[5]),a3=M(b[6],b[7]);
+        return{b:[a0[0],a0[1],a1[0],a1[1],a2[0],a2[1],a3[0],a3[1]],ln:!!g.ln}})}});
+      var RG=(!(o.st&&o.st.w>0)&&geo.length===2&&geo.every(function(ct){return ct.closed!==false}))?ringCenter(pathsW,o):null;
+      if(RG){out.push({kind:kind,ref:o,idx:idx,ring:true,paths:[{closed:true,segs:RG.segs}],virt:[],stw:RG.t,fill:false,
+        col:o._col||o.c||'#888',fcol:o._col||o.c||'#888',fo:1,so:(o.fo==null?100:o.fo)/100,cap:'butt'});return}
+      S={kind:kind,ref:o,idx:idx,paths:pathsW,virt:[],
         stw:(o.st&&o.st.w>0)?o.st.w*T:0,fill:(o.fo==null?100:o.fo)>0,
         col:(o.st&&o.st.c)||'#000',fcol:o._col||o.c||'#888',fo:(o.fo==null?100:o.fo)/100,so:((o.st&&o.st.o)==null?100:o.st.o)/100,cap:'butt'}}
     else{
-      var P=[];o.p.forEach(function(q){var l=P[P.length-1];if(!l||Math.hypot(q[0]-l[0],q[1]-l[1])>Math.max(.9,K()*.35))P.push([q[0],q[1]])});
+      var L0=o.lyid?lyOf(o):null,pts0=o.p,sxl=1;
+      if(L0){var cl=Math.cos(L0.r||0),sl=Math.sin(L0.r||0),sx0=L0.w/L0.rw,sy0=L0.h/L0.rh;sxl=sx0;pts0=o.lp.map(function(q){var dx=q[0]*sx0,dy=q[1]*sy0;return[L0.x+dx*cl-dy*sl,L0.y+dx*sl+dy*cl]})}
+      var P=[];pts0.forEach(function(q){var l=P[P.length-1];if(!l||Math.hypot(q[0]-l[0],q[1]-l[1])>Math.max(.9,K()*.35))P.push([q[0],q[1]])});
       if(P.length<2)return;if(P.length>1500)P=rdp(P,.25);
       var closed=Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1])<Math.max(.6,(o.w||2)*.25);
       if(closed&&P.length>2)P.pop();
@@ -4918,12 +5054,12 @@ function collect(){
       if(closed&&P.length>2)segs.push({b:SBG.lin(P[P.length-1][0],P[P.length-1][1],P[0][0],P[0][1]),ln:true});
       else if(filled&&P.length>2)virt.push(SBG.lin(P[P.length-1][0],P[P.length-1][1],P[0][0],P[0][1]));
       if(!segs.length)return;
-      S={kind:kind,ref:o,idx:idx,paths:[{closed:closed&&P.length>2,segs:segs}],virt:virt,stw:fm==='fill'?0:(o.w||2),fill:filled&&P.length>2,
+      S={kind:kind,ref:o,idx:idx,paths:[{closed:closed&&P.length>2,segs:segs}],virt:virt,stw:fm==='fill'?0:(o.w||2)*sxl,fill:filled&&P.length>2,
         col:o.c||'#000',fcol:o.fc||o.c||'#000',fo:(o.fo==null?(o.op==null?100:o.op):o.fo)/100,so:(o.op==null?100:o.op)/100,cap:o.cap==='flat'?'butt':'round'}}
     out.push(S)});
   return out}
 function sigNow(){var s=cv.width+'x'+cv.height+'|'+SB.gap+'|';
-  ops.forEach(function(o,i){if(eligible(o))s+=i+':'+[o.x,o.y,o.w,o.h,o.r,o.shp,o.fh,o.fv,o.fo,o.st&&o.st.w,o.p&&o.p.length,o.p&&o.p[0]&&o.p[0][0],o.p&&o.p[o.p.length-1]&&o.p[o.p.length-1][1],o.fm].join(',')+';'});
+  ops.forEach(function(o,i){if(eligible(o))s+=i+':'+[o.x,o.y,o.w,o.h,o.r,o.shp,o.fh,o.fv,o.fo,o.st&&o.st.w,o.p&&o.p.length,o.lyid,o.lp&&o.lp.length,o.rad&&o.rad.join(),o.bi&&o.bi.w,o.bo&&o.bo.w,o.bmode,o.c,o.p&&o.p[0]&&o.p[0][0],o.p&&o.p[o.p.length-1]&&o.p[o.p.length-1][1],o.fm].join(',')+';'});
   ops.forEach(function(o,i){if(o&&o.t==='i'&&!o.hidden)s+='I'+i+':'+[o.x,o.y,o.w,o.h,o.r,o.fh,o.fv,o._ek,rEligible(o)?1:0].join(',')+';'});
   return s+ops.length}
 function rebuild(){
@@ -4931,6 +5067,8 @@ function rebuild(){
   var gapC=SB.gap*K();
   SB.G=SB.src.length?SBG.build(SB.src,{eps:Math.max(.4,K()*.25),gap:gapC}):null;
   if(SB.G)SBG.faces(SB.G);
+  SB.loose=[];SB.ep=new Map();
+  if(SB.G)SB.G.edges.forEach(function(e,i){if(!e.virt&&SB.G.heFace[2*i]===-1&&SB.G.heFace[2*i+1]===-1){var w=0;e.owners.forEach(function(o){var S0=SB.src[o.s];if(S0&&S0.stw>w)w=S0.stw});e._w=w;e._pl=[];SBG.flatten(e.bz,.5,e._pl,true);e._bb=SBG.bbox(e.bz,0);SB.loose.push(i)}});
   SB.rast=rCollect();
   SB.sig=sigNow();SB.dirty=false;
   SB.rings=SB.src.map(function(S){return SBG.srcRings(S)});
@@ -4958,11 +5096,25 @@ function hatch(x,faces,k){
     stripes(1,3*k,'rgba(255,255,255,.9)');stripes(1,1.4*k,'rgba(28,20,100,.95)');
     stripes(-1,1*k,'rgba(28,20,100,.55)');
     x.restore();x.save();x.lineWidth=1.8*k;x.strokeStyle='rgba(255,255,255,.95)';x.stroke(P);x.lineWidth=1*k;x.strokeStyle='rgba(95,60,240,1)';x.setLineDash([5*k,3*k]);x.stroke(P);x.restore()})}
-function hatchRast(x,ids,k){ids.forEach(function(i){if(i<1e6)return;var ri=Math.floor(i/1e6)-1,R=SB.rast[ri];if(R&&R.m.faces[i%1e6])hatchR(x,R,i%1e6,k)})}
+
+/* ---------- loose line segments (not part of any closed region): selectable by tap / cross-drag ---------- */
+function pickEdge(x,y,tolC){var G=SB.G,best=-1,bd=1e18;if(!G||!SB.loose.length)return -1;
+  for(var n=0;n<SB.loose.length;n++){var i=SB.loose[n],e=G.edges[i],tol=Math.max(tolC*.6,e._w/2+2*K());
+    if(x<e._bb[0]-tol||x>e._bb[2]+tol||y<e._bb[1]-tol||y>e._bb[3]+tol)continue;
+    var pl=e._pl,m=1e18;for(var j=1;j<pl.length;j++){var d=SBG.distPL(x,y,pl[j-1][0],pl[j-1][1],pl[j][0],pl[j][1]).d;if(d<m)m=d}
+    if(m<=tol&&m<bd){bd=m;best=i}}
+  return best}
+function epath(i){var p=SB.ep.get(i);if(p)return p;var e=SB.G.edges[i],b=e.bz;p=new Path2D();p.moveTo(b[0],b[1]);if(e.ln)p.lineTo(b[6],b[7]);else p.bezierCurveTo(b[2],b[3],b[4],b[5],b[6],b[7]);SB.ep.set(i,p);return p}
+function hatchEdges(x,ids,k){ids.forEach(function(id){if(id<1e9||!SB.G)return;var i=id-1e9,e=SB.G.edges[i];if(!e)return;var P=epath(i),w=Math.max(e._w||2,2*k);
+  x.save();x.lineCap='round';x.lineJoin='round';
+  x.lineWidth=w+12*k;x.strokeStyle='rgba(255,255,255,.9)';x.stroke(P);
+  x.lineWidth=w+8*k;x.strokeStyle='rgba(120,90,255,.45)';x.stroke(P);
+  x.lineWidth=w+3*k;x.strokeStyle='rgba(28,20,100,.95)';x.setLineDash([4*k,4*k]);x.stroke(P);x.restore()})}
+function hatchRast(x,ids,k){ids.forEach(function(i){if(i<1e6||i>=1e9)return;var ri=Math.floor(i/1e6)-1,R=SB.rast[ri];if(R&&R.m.faces[i%1e6])hatchR(x,R,i%1e6,k)})}
 function hlSet(){var s=new Set(SB.sel);if(SB.gest)SB.gest.set.forEach(function(i){s.add(i)});return s}
 function redraw(){var o=document.getElementById('sbo');if(!o||!SB.on)return;place();var x=o.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,o.width,o.height);
   var k=K(),ids=hlSet(),fs=[];ids.forEach(function(i){if(i<1e6&&SB.G&&SB.G.faces[i])fs.push(SB.G.faces[i])});
-  hatch(x,fs,k);hatchRast(x,ids,k);
+  hatch(x,fs,k);hatchRast(x,ids,k);hatchEdges(x,ids,k);
   var g=SB.gest;if(g&&g.pts.length){x.save();x.lineCap=x.lineJoin='round';x.beginPath();g.pts.forEach(function(q,i){i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});if(g.pts.length===1)x.lineTo(g.pts[0][0]+.01,g.pts[0][1]);
     x.lineWidth=4*k;x.strokeStyle='rgba(255,255,255,.9)';x.stroke();x.lineWidth=2*k;x.strokeStyle='rgba(95,60,240,1)';x.stroke();x.restore()}}
 function sched(){if(SB.raf)return;SB.raf=requestAnimationFrame(function(){SB.raf=0;redraw();loupe()})}
@@ -4985,26 +5137,74 @@ function loupe(){var m=document.getElementById('sbmag');if(!m)return;var g=SB.ge
       if(S.fill){x.save();x.globalAlpha=S.fo;x.fillStyle=S.fcol;x.fill(p);x.restore()}
       if(S.stw>0){x.save();x.globalAlpha=S.so;x.lineWidth=Math.max(S.stw,.6*k/Z);x.lineJoin='round';x.lineCap=S.cap;x.strokeStyle=S.col;x.stroke(p);x.restore()}
       else if(!S.fill){x.save();x.lineWidth=1*k/Z;x.strokeStyle='#999';x.stroke(p);x.restore()}});
-    var fs=[],hs=hlSet();hs.forEach(function(i){if(i<1e6&&SB.G&&SB.G.faces[i])fs.push(SB.G.faces[i])});hatch(x,fs,k/Z);hatchRast(x,hs,k/Z)}
+    var fs=[],hs=hlSet();hs.forEach(function(i){if(i<1e6&&SB.G&&SB.G.faces[i])fs.push(SB.G.faces[i])});hatch(x,fs,k/Z);hatchRast(x,hs,k/Z);hatchEdges(x,hs,k/Z)}
   /* touch tolerance ring + crosshair */
   x.save();x.lineWidth=1.2*k/Z;x.strokeStyle='rgba(95,60,240,.95)';x.beginPath();x.arc(q[0],q[1],SB.tol*k,0,6.2832);x.stroke();
   x.beginPath();x.moveTo(q[0]-6*k/Z,q[1]);x.lineTo(q[0]+6*k/Z,q[1]);x.moveTo(q[0],q[1]-6*k/Z);x.lineTo(q[0],q[1]+6*k/Z);x.strokeStyle='rgba(20,20,20,.9)';x.stroke();x.restore()}
 
 /* ---------- gesture ---------- */
+/* every edge gets a polyline cache; used to detect "cross"/"run-along" gestures on ANY line (also lines shared by two regions) */
+function edgeInfo(i){var e=SB.G.edges[i];if(e._pl)return e;
+  var w=0;e.owners.forEach(function(o){var S0=SB.src[o.s];if(S0&&S0.stw>w)w=S0.stw});
+  e._w=w;e._pl=[];SBG.flatten(e.bz,.5,e._pl,true);e._bb=SBG.bbox(e.bz,0);return e}
+function segX(a,b,c,d){var d1x=b[0]-a[0],d1y=b[1]-a[1],d2x=d[0]-c[0],d2y=d[1]-c[1],den=d1x*d2y-d1y*d2x;if(Math.abs(den)<1e-12)return false;
+  var t=((c[0]-a[0])*d2y-(c[1]-a[1])*d2x)/den,u=((c[0]-a[0])*d1y-(c[1]-a[1])*d1x)/den;return t>=0&&t<=1&&u>=0&&u<=1}
+function distEdge(i,p){var pl=edgeInfo(i)._pl,m=1e18;for(var j=1;j<pl.length;j++){var d=SBG.distPL(p[0],p[1],pl[j-1][0],pl[j-1][1],pl[j][0],pl[j][1]).d;if(d<m)m=d}return m}
+function gestEdges(g,a,p,tolC){ /* a->p segment: record crossed edges; p: count samples running along an edge */
+  var G=SB.G;if(!G)return;var tolE=Math.max(tolC*.45,3*K());
+  for(var i=0;i<G.edges.length;i++){var e=G.edges[i];if(e.virt)continue;edgeInfo(i);var bb=e._bb,m=tolE;
+    if(Math.max(a[0],p[0])<bb[0]-m||Math.min(a[0],p[0])>bb[2]+m||Math.max(a[1],p[1])<bb[1]-m||Math.min(a[1],p[1])>bb[3]+m)continue;
+    if(a!==p){var pl=e._pl;for(var j=1;j<pl.length;j++){if(segX(a,p,pl[j-1],pl[j])){g.cr.add(i);g.cc[i]=(g.cc[i]||0)+1;g.ev.push({e:i,dx:p[0]-a[0],dy:p[1]-a[1]});break}}}
+    if(p[0]>=bb[0]-m&&p[0]<=bb[2]+m&&p[1]>=bb[1]-m&&p[1]<=bb[3]+m&&distEdge(i,p)<=Math.max(tolE,e._w/2+2*K())){g.nc[i]=(g.nc[i]||0)+1;if(g.nc[i]>=3)g.cr.add(i)}}}
+function chainOf(i){var G=SB.G,e0=G.edges[i];if(e0._ch)return e0._ch;
+  var sg=function(e){return e.owners.map(function(o){return o.s}).sort().join(',')},allShape=function(e){return e.owners.length&&e.owners.every(function(o){var S0=SB.src[o.s];return S0&&S0.kind==='shape'})};
+  if(e0.virt||!allShape(e0)){return e0._ch=[i]}
+  var key=sg(e0),seen={},list=[i];seen[i]=1;
+  [e0.a,e0.b].forEach(function(n0){var n=n0,prev=i,guard=0;
+    while(guard++<6000){var L=G.out[n];if(!L||L.length!==2)break;
+      var h=L[0]>>1===prev?L[1]:L[0],j=h>>1;if(j===prev||seen[j])break;
+      var ej=G.edges[j];if(ej.virt||!allShape(ej)||sg(ej)!==key)break;
+      seen[j]=1;list.push(j);n=ej.a===n?ej.b:ej.a;prev=j}});
+  list.forEach(function(j){G.edges[j]._ch=list;edgeInfo(j)});return list}
+function expandEdges(g){var add=[];g.set.forEach(function(id){if(id>=1e9&&id<1e9+1e8&&SB.G&&SB.G.edges[id-1e9])chainOf(id-1e9).forEach(function(j){add.push(1e9+j)})});add.forEach(function(x){g.set.add(x)})}
+function gestFinal(g,tolC){
+  var k=K(),mode=false,Q=g.cr;
+  if(Q.size){var D=Math.max(1.8*tolC,18*k);mode=true;
+    for(var n=0;n<g.pts.length&&mode;n+=2){var m=1e18;Q.forEach(function(e){var d=distEdge(e,g.pts[n]);if(d<m)m=d});if(m>D)mode=false}
+    /* zigzag / cross / scribble: the gesture crosses the SAME line (same source path) back and forth, i.e. its crossing direction
+       reverses. This does not depend on how wide the swing is, nor on how finely the line is cut into pieces. */
+    if(!mode&&g.ev.length>1){var lastD={},zk={};
+      g.ev.forEach(function(v){SB.G.edges[v.e].owners.forEach(function(ow){var key=ow.s+':'+ow.pi,L=lastD[key];if(L&&(L.dx*v.dx+L.dy*v.dy)<0)zk[key]=1;lastD[key]={dx:v.dx,dy:v.dy}})});
+      var Q2=new Set();Q.forEach(function(e){if(SB.G.edges[e].owners.some(function(ow){return zk[ow.s+':'+ow.pi]}))Q2.add(e)});
+      if(Q2.size){Q=Q2;g.cr=Q2;mode=true}}}
+  var tap=g.len<tolC*.6,ET=null;
+  if(!mode&&tap&&SB.G&&g.pts.length){var p=g.pts[g.pts.length-1],bd=1e18;
+    for(var i=0;i<SB.G.edges.length;i++){var e=SB.G.edges[i];if(e.virt)continue;edgeInfo(i);var th=e._w/2+1.5*k;
+      if(p[0]<e._bb[0]-th||p[0]>e._bb[2]+th||p[1]<e._bb[1]-th||p[1]>e._bb[3]+th)continue;
+      var d=distEdge(i,p);if(d<=th&&d<bd){bd=d;ET=i}}}
+  g.edgeMode=mode||ET!=null;g.set=new Set();
+  if(mode)Q.forEach(function(e){g.set.add(1e9+e)});else if(ET!=null)g.set.add(1e9+ET);
+  else g.fs.forEach(function(i){g.set.add(i)});
+  g.es.forEach(function(i){g.set.add(i)});expandEdges(g)}
 function addPoint(q){var g=SB.gest;if(!g||!(SB.G||SB.rast.length))return;var k=K(),tolC=SB.tol*k,last=g.pts[g.pts.length-1],step=Math.max(1,Math.min(tolC*.5,6*k));
   var pts=[];if(!last)pts.push(q);else{var d=Math.hypot(q[0]-last[0],q[1]-last[1]),n=Math.max(1,Math.ceil(d/step));for(var i=1;i<=n;i++)pts.push([last[0]+(q[0]-last[0])*i/n,last[1]+(q[1]-last[1])*i/n])}
-  pts.forEach(function(p){g.pts.push(p);if(SB.G){var f=SBG.pick(SB.G,p[0],p[1],tolC);if(f)g.set.add(f.id)}
-    SB.rast.forEach(function(R,ri){var l=rPick(R,p[0],p[1],tolC);if(l)g.set.add((ri+1)*1e6+l)})});
-  if(last)g.len+=Math.hypot(q[0]-last[0],q[1]-last[1])}
+  var prev=last;
+  pts.forEach(function(p){g.pts.push(p);if(SB.G){var f=SBG.pick(SB.G,p[0],p[1],tolC);if(f)g.fs.add(f.id);gestEdges(g,prev||p,p,tolC)}
+    SB.rast.forEach(function(R,ri){var l=rPick(R,p[0],p[1],tolC);if(l)g.fs.add((ri+1)*1e6+l)});
+    var ei=pickEdge(p[0],p[1],tolC);if(ei>=0)g.es.add(1e9+ei);prev=p});
+  if(last)g.len+=Math.hypot(q[0]-last[0],q[1]-last[1]);
+  gestFinal(g,tolC)}
 function down(e){
+  if(SB.on&&tool==='sbe'&&SB.mode==='shape'){GS.down(e);return}
+  if(SB.mode==='move')return;
   if(!SB.on||tool!=='sbe'||!src||!e.isPrimary||(typeof gzOn!=='undefined'&&gzOn))return;
   if(e.pointerType==='mouse'&&e.button!==0)return;
   if(!ensure()){toast('Pehle canvas par outline shapes ya pen strokes banayein');return}
   try{cv.setPointerCapture(e.pointerId)}catch(x){}
-  SB.gest={pts:[],set:new Set(),len:0,id:e.pointerId};SB.lastP=e;addPoint(pos(e));sched();e.preventDefault()}
-function move(e){var g=SB.gest;if(!g||e.pointerId!==g.id)return;
+  SB.gest={pts:[],set:new Set(),fs:new Set(),es:new Set(),cr:new Set(),cc:{},ev:[],nc:{},len:0,id:e.pointerId,edgeMode:false};SB.lastP=e;addPoint(pos(e));sched();e.preventDefault()}
+function move(e){if(SB.cr){GS.move(e);return}var g=SB.gest;if(!g||e.pointerId!==g.id)return;
   var evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];if(!evs.length)evs=[e];evs.forEach(function(ev){addPoint(pos(ev))});SB.lastP=e;sched()}
-function up(e){var g=SB.gest;if(!g||(e&&e.pointerId!==g.id))return;
+function up(e){if(SB.cr){GS.up(e);return}var g=SB.gest;if(!g||(e&&e.pointerId!==g.id))return;
   var cancel=e&&e.type==='pointercancel';SB.gest=null;SB.lastP=null;
   var set=g.set,tap=g.len<SB.tol*K()*.6;
   if(!cancel&&set.size){
@@ -5013,7 +5213,7 @@ function up(e){var g=SB.gest;if(!g||(e&&e.pointerId!==g.id))return;
     else set.forEach(function(i){SB.sel.add(i)});
     refreshPanel()}
   sched();setTimeout(function(){var m=document.getElementById('sbmag');if(m)m.style.display='none'},0)}
-window.sbAbort=function(){if(SB.gest){SB.gest=null;SB.lastP=null;sched()}};
+window.sbAbort=function(){if(SB.cr)GS.cancel();if(SB.gest){SB.gest=null;SB.lastP=null;sched()}};
 
 /* ---------- apply deletion (rebuild vector layers) ---------- */
 function mkShape(geo,aspect){
@@ -5024,8 +5224,9 @@ function clean(o){var n=Object.assign({},o);Object.keys(n).forEach(function(k){i
 function doDelete(set){
   var G=SB.G;if(!set.size)return;
   try{if(typeof hFlush==='function')hFlush()}catch(x){}
-  var vset=new Set(),rsets={};set.forEach(function(i){if(i<1e6)vset.add(i);else{var ri=Math.floor(i/1e6)-1;(rsets[ri]||(rsets[ri]=new Set())).add(i%1e6)}});
-  var keep=G&&vset.size?SBG.plan(G,vset,SB.hard):null,rep=new Map(),n=0;
+  var vset=new Set(),eset=new Set(),rsets={};set.forEach(function(i){if(i>=1e9)eset.add(i-1e9);else if(i<1e6)vset.add(i);else{var ri=Math.floor(i/1e6)-1;(rsets[ri]||(rsets[ri]=new Set())).add(i%1e6)}});
+  var keep=G&&(vset.size||eset.size)?SBG.plan(G,vset,SB.hard):null;if(keep)eset.forEach(function(e){keep[e]=false});
+  var rep=new Map(),n=0;
   Object.keys(rsets).forEach(function(ri){var R=SB.rast[+ri];if(!R)return;var out=rDelete(R,rsets[ri]);if(out){rep.set(R.o,out);n++}});
   (keep?SB.src:[]).forEach(function(S,si){
     var removedEdge=false,pcs=[];
@@ -5044,7 +5245,10 @@ function doDelete(set){
       for(var i=0;i<m;i++){var j=(start+i)%m;
         if(ok[j]){if(!cur){cur={closed:false,segs:[]};strokeC.push(cur)}cur.segs.push({b:list[j].bz,ln:list[j].ln})}else cur=null}});
     var fillC=[];keptFaces.forEach(function(f){var add=function(ring){fillC.push({closed:true,segs:SBG.cmds(G,ring,function(x,y){return[x,y]})})};add(f.ring);f.holes.forEach(function(h){add(h.ring)})});
-    rep.set(S.ref,emit(S,strokeC,fillC));n++});
+    if(S.kind==='border'){var ent=rep.get(S.ref);if(!ent){var base=clean(S.ref);if(S.ref.id)base.id=S.ref.id;ent=[base];rep.set(S.ref,ent)}
+      ent[0][S.bk]=Object.assign({},S.ref[S.bk],{w:0});emit(S,strokeC,fillC).forEach(function(l){ent.push(l)});n++;return}
+    var outL=emit(S,strokeC,fillC);if(S.kind==='shape'&&S.ref.id&&outL.length)outL[0].id=S.ref.id;
+    rep.set(S.ref,outL);n++});
   if(!n){toast('Boundary lines dusri regions se shared hain. "Lines" on karke boundary bhi delete karein');SB.sel=new Set();refreshPanel();sched();return}
   var na=[];ops.forEach(function(o){if(rep.has(o))rep.get(o).forEach(function(x){na.push(x)});else na.push(o)});
   ops.length=0;na.forEach(function(o){ops.push(o)});
@@ -5055,14 +5259,15 @@ function doDelete(set){
   try{if(typeof hFlush==='function')hFlush()}catch(x){}
   rebuild();refreshPanel();sched();
   var m=document.getElementById('sbmag');if(m)m.style.display='none';
-  toast(set.size>1?set.size+' regions delete ho gaye':'Region delete ho gaya')}
+  var nEd=0,nFc=0;set.forEach(function(i){if(i>=1e9)nEd++;else nFc++});toast(nFc&&nEd?(nFc+' region aur '+nEd+' line delete ho gayi'):nEd?(nEd>1?nEd+' line segments delete ho gaye':'Line segment delete ho gaya'):(nFc>1?nFc+' regions delete ho gaye':'Region delete ho gaya'))}
 function emit(S,strokeC,fillC){
   var o=S.ref,res=[],map,box,mk;
   if(S.kind==='shape'){
     var c=Math.cos(o.r||0),s=Math.sin(o.r||0);
     map=function(X,Y){var dx=X-o.x,dy=Y-o.y,x=dx*c+dy*s,y=-dx*s+dy*c;if(o.fh)x=-x;if(o.fv)y=-y;return[x/o.w+.5,y/o.h+.5]};
     box={x:o.x,y:o.y,w:o.w,h:o.h,r:o.r||0};
-    mk=function(geo,fillOn,strokeOn){var n=clean(o);n.shp=mkShape(geo,o.w/o.h);if(!fillOn)n.fo=0;if(!strokeOn)n.st={w:0,c:(o.st&&o.st.c)||'#FFFFFF',o:100};return n}}
+    mk=function(geo,fillOn,strokeOn){var n=clean(o);n.shp=mkShape(geo,o.w/o.h);if(!fillOn)n.fo=0;if(!strokeOn)n.st={w:0,c:(o.st&&o.st.c)||'#FFFFFF',o:100};
+      if(S.ring&&strokeOn){n.fo=0;n.st={w:S.stw/(cv.width/400),c:S.col,o:Math.round(S.so*100),cap:S.cap}}return n}}
   else{
     var x0=1e18,y0=1e18,x1=-1e18,y1=-1e18,all=strokeC.concat(fillC);
     all.forEach(function(ct){ct.segs.forEach(function(g){for(var i=0;i<8;i+=2){x0=Math.min(x0,g.b[i]);x1=Math.max(x1,g.b[i]);y0=Math.min(y0,g.b[i+1]);y1=Math.max(y1,g.b[i+1])}})});
@@ -5079,26 +5284,142 @@ function emit(S,strokeC,fillC){
   return res}
 
 /* ---------- panel + lifecycle ---------- */
+
+/* ===== Geometric Shapes toolbar (Builder): outline-only shapes, drag-to-create, move/resize/rotate via existing handles ===== */
+var GS={cur:'circle',open:false,st:{w:3,c:'#FF4F8B'},par:{},cache:{}};
+var GK=.5522847498,GPI=Math.PI;
+function gNorm(pts){var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(function(p){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])});
+  var W=x1-x0||1,H=y1-y0||1;return{pts:pts.map(function(p){return[(p[0]-x0)/W,(p[1]-y0)/H]}),a:W/H}}
+function gPoly(pts,closed){var n=gNorm(pts),P=n.pts,sg=[],m=closed?P.length:P.length-1;
+  for(var i=0;i<m;i++){var a=P[i],b=P[(i+1)%P.length];sg.push({b:SBG.lin(a[0],a[1],b[0],b[1]),ln:true})}
+  return{geo:[{closed:closed,segs:sg}],a:n.a}}
+function gReg(n,rot){var r=[];for(var k=0;k<n;k++){var t=rot+k*2*GPI/n;r.push([Math.cos(t),Math.sin(t)])}return r}
+function gStar(n,ir){var r=[];for(var k=0;k<2*n;k++){var t=-GPI/2+k*GPI/n,R=k%2?ir:1;r.push([R*Math.cos(t),R*Math.sin(t)])}return r}
+function gCubicChain(P0,list){var sg=[],cur=P0;list.forEach(function(c){sg.push({b:[cur[0],cur[1],c[0],c[1],c[2],c[3],c[4],c[5]],ln:false});cur=[c[4],c[5]]});return sg}
+var GEN={
+  rtri:function(){return gPoly([[0,0],[0,1],[1,1]],true)},
+  hept:function(){return gPoly(gReg(7,-GPI/2),true)},
+  poly:function(p){return gPoly(gReg(p.n,-GPI/2),true)},
+  star:function(p){return gPoly(gStar(p.n,p.ir/100),true)},
+  cross:function(p){var t=p.t/100,a=(1-t)/2,b=(1+t)/2;return gPoly([[a,0],[b,0],[b,a],[1,a],[1,b],[b,b],[b,1],[a,1],[a,b],[0,b],[0,a],[a,a]],true)},
+  rrect:function(p){var a=1.6,ry=p.r/100,rx=ry/a,K=GK,sg=[],L=function(x0,y0,x1,y1){if(Math.hypot(x1-x0,y1-y0)>1e-9)sg.push({b:SBG.lin(x0,y0,x1,y1),ln:true})},
+      C=function(a1,b1,c1,d1,e1,f1,g1,h1){if(Math.hypot(g1-a1,h1-b1)>1e-9)sg.push({b:[a1,b1,c1,d1,e1,f1,g1,h1],ln:false})};
+    L(rx,0,1-rx,0);C(1-rx,0,1-rx+K*rx,0,1,ry-K*ry,1,ry);L(1,ry,1,1-ry);C(1,1-ry,1,1-ry+K*ry,1-rx+K*rx,1,1-rx,1);L(1-rx,1,rx,1);C(rx,1,rx-K*rx,1,0,1-ry+K*ry,0,1-ry);L(0,1-ry,0,ry);C(0,ry,0,ry-K*ry,rx-K*rx,0,rx,0);
+    return{geo:[{closed:true,segs:sg}],a:a}},
+  heart:function(){var X=function(v){return(v-2)/20},Y=function(v){return(v-3)/18.35},q=function(a,b){return[X(a),Y(b)]};
+    var s0=q(12,21.35),s1=q(10.55,20.03),sg=[{b:SBG.lin(s0[0],s0[1],s1[0],s1[1]),ln:true}];
+    var ch=[[5.4,15.36,2,12.28,2,8.5],[2,5.42,4.42,3,7.5,3],[9.24,3,10.91,3.81,12,5.09],[13.09,3.81,14.76,3,16.5,3],[19.58,3,22,5.42,22,8.5],[22,12.28,18.6,15.36,13.45,20.04]].map(function(c){var a=q(c[0],c[1]),b=q(c[2],c[3]),e=q(c[4],c[5]);return[a[0],a[1],b[0],b[1],e[0],e[1]]});
+    sg=sg.concat(gCubicChain(s1,ch));var l=sg[sg.length-1].b,e0=[l[6],l[7]];sg.push({b:SBG.lin(e0[0],e0[1],s0[0],s0[1]),ln:true});
+    return{geo:[{closed:true,segs:sg}],a:20/18.35}},
+  semi:function(){var K=GK,sg=[{b:[1,1,1,1-K,.5+K*.5,0,.5,0],ln:false},{b:[.5,0,.5-K*.5,0,0,1-K,0,1],ln:false},{b:SBG.lin(0,1,1,1),ln:true}];return{geo:[{closed:true,segs:sg}],a:2}},
+  arc:function(p){var th=p.sw*GPI/180,a0=-GPI/2-th/2,n=Math.ceil(th/(GPI/2)-1e-9),ph=th/n,k=4/3*Math.tan(ph/4),segs=[],pts=[],i,P=function(a){return[Math.cos(a),Math.sin(a)]};
+    for(i=0;i<n;i++){var a=a0+i*ph,b=a+ph,p0=P(a),p3=P(b);segs.push([p0[0],p0[1],p0[0]-k*Math.sin(a),p0[1]+k*Math.cos(a),p3[0]+k*Math.sin(b),p3[1]-k*Math.cos(b),p3[0],p3[1]])}
+    pts.push(P(a0),P(a0+th));for(var q=-4;q<=4;q++){var aq=q*GPI/2;if(aq>a0+1e-9&&aq<a0+th-1e-9)pts.push(P(aq))}
+    var nn=gNorm(pts),x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(function(p){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])});
+    var W=x1-x0,H=y1-y0,m=function(x,y){return[(x-x0)/W,(y-y0)/H]};
+    return{geo:[{closed:false,segs:segs.map(function(c){var a=m(c[0],c[1]),b=m(c[2],c[3]),d=m(c[4],c[5]),e=m(c[6],c[7]);return{b:[a[0],a[1],b[0],b[1],d[0],d[1],e[0],e[1]],ln:false}})}],a:nn.a}},
+  hline:function(){return{geo:[{closed:false,segs:[{b:SBG.lin(0,.5,1,.5),ln:true}]}],a:1}},
+  vline:function(){return{geo:[{closed:false,segs:[{b:SBG.lin(.5,0,.5,1),ln:true}]}],a:1}}
+};
+var CAT=[
+ {id:'circle',nm:'Circle',idx:2,lock:1},{id:'ellipse',nm:'Ellipse',idx:3},{id:'square',nm:'Square',idx:0,lock:1},{id:'rect',nm:'Rectangle',idx:1},
+ {id:'rrect',nm:'Rounded',idx:9,gen:'rrect',pr:[{k:'r',lb:'Corner',min:0,max:50,val:22,sfx:'%'}]},
+ {id:'tri',nm:'Triangle',idx:4},{id:'rtri',nm:'Right Tri',gen:'rtri'},{id:'diamond',nm:'Diamond',idx:8},
+ {id:'pent',nm:'Pentagon',idx:5,lock:1},{id:'hex',nm:'Hexagon',idx:6,lock:1},{id:'hept',nm:'Heptagon',gen:'hept',lock:1},{id:'oct',nm:'Octagon',idx:7,lock:1},
+ {id:'star',nm:'Star',idx:10,gen:'star',lock:1,pr:[{k:'n',lb:'Points',min:3,max:12,val:5},{k:'ir',lb:'Depth',min:15,max:85,val:38,sfx:'%'}]},
+ {id:'heart',nm:'Heart',gen:'heart',lock:1},{id:'arrow',nm:'Arrow',idx:12},
+ {id:'cross',nm:'Cross',gen:'cross',lock:1,pr:[{k:'t',lb:'Arm',min:15,max:60,val:33,sfx:'%'}]},
+ {id:'arc',nm:'Arc',gen:'arc',lock:1,pr:[{k:'sw',lb:'Sweep',min:40,max:340,val:120,sfx:'°'}]},
+ {id:'semi',nm:'Semicircle',gen:'semi',lock:1},
+ {id:'poly',nm:'Polygon',gen:'poly',lock:1,pr:[{k:'n',lb:'Sides',min:3,max:20,val:9}]},
+ {id:'vline',nm:'V Line',gen:'vline',line:'v'},{id:'hline',nm:'H Line',gen:'hline',line:'h'}];
+CAT.forEach(function(it){GS.par[it.id]={};(it.pr||[]).forEach(function(p){GS.par[it.id][p.k]=p.val})});
+function gItem(id){for(var i=0;i<CAT.length;i++)if(CAT[i].id===id)return CAT[i];return CAT[0]}
+function gEntry(it,par){par=par||GS.par[it.id];
+  var def=it.idx!=null&&(!it.pr||it.pr.every(function(p){return par[p.k]===p.val}));
+  if(def){var e=SHP[it.idx];return{idx:it.idx,aspect:e[0],geo:shpGeo(it.idx),lock:!!it.lock}}
+  var key=it.id+':'+JSON.stringify(par),c=GS.cache[key];if(c)return c;
+  var g=GEN[it.gen](par),idx=mkShape(g.geo,g.a);return GS.cache[key]={idx:idx,aspect:g.a,geo:g.geo,lock:!!it.lock}}
+function gIcon(it){var e;try{e=gEntry(it,it.pr?(function(){var o={};it.pr.forEach(function(p){o[p.k]=p.val});return o})():GS.par[it.id])}catch(x){return''}
+  var a=e.aspect||1,W=a>=1?18:18*a,H=a>=1?18/a:18,x0=12-W/2,y0=12-H/2,d='';
+  (e.geo||[]).forEach(function(ct){ct.segs.forEach(function(g,i){var b=g.b,f=function(u,v){return(x0+u*W).toFixed(2)+' '+(y0+v*H).toFixed(2)};
+    if(i===0)d+='M'+f(b[0],b[1]);d+=g.ln?'L'+f(b[6],b[7]):'C'+f(b[2],b[3])+' '+f(b[4],b[5])+' '+f(b[6],b[7])});if(ct.closed)d+='Z'});
+  return'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'}
+var GSW=['#FF4F8B','#E5484D','#F5A524','#46C46B','#2AA9E0','#6C3CF0','#111111','#FFFFFF'];
+function gValid(o){return o&&ops.includes(o)}
+function gSelOf(it){return gValid(sel)&&sel.gsk===it.id?sel:null}
+function gLB(){return Math.max(26,cv.width*.025)}
+function gHtml(){
+  var m=SB.mode||'region',sh=m==='shape',h='<div class="sbtb" role="toolbar" aria-label="Geometric shapes">'
+   +'<button class="sbt'+(m==='region'?' on':'')+'" data-m="region" aria-label="Region select"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/><path d="M12 7.5l3 3M10.5 10.5l3.6 3.6M10.7 15.2l1.6 1.6"/></svg><span>Region</span></button>'
+   +'<button class="sbt'+(m==='move'?' on':'')+'" data-m="move" aria-label="Move, resize, rotate"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span>Move</span></button><i class="sbsep"></i>';
+  CAT.forEach(function(it){var on=sh&&GS.cur===it.id,ring=m==='move'&&gSelOf(it);
+    h+='<button class="sbt'+(on?' on':'')+(ring?' ring':'')+'" data-s="'+it.id+'" aria-label="'+it.nm+'" aria-pressed="'+on+'">'+gIcon(it)+'<span>'+it.nm+'</span></button>'});
+  h+='</div>';
+  if(sh&&GS.open){var it=gItem(GS.cur),par=GS.par[it.id];
+    h+='<div class="sbset"><div class="sbsn">'+it.nm+' · outline</div>'
+     +'<label class="s">Stroke<input type="range" id="sbgw" min="1" max="30" value="'+GS.st.w+'" data-sfx="px"></label>'
+     +(it.pr||[]).map(function(p){return'<label class="s">'+p.lb+'<input type="range" data-gp="'+p.k+'" min="'+p.min+'" max="'+p.max+'" value="'+par[p.k]+'"'+(p.sfx?' data-sfx="'+p.sfx+'"':'')+'></label>'}).join('')
+     +'<div class="sbsw">'+GSW.map(function(c){return'<button data-c="'+c+'" class="'+(GS.st.c.toLowerCase()===c.toLowerCase()?'on':'')+'" style="background:'+c+'" aria-label="Colour '+c+'"></button>'}).join('')+'</div></div>'}
+  return h}
+function gSetMode(m){SB.mode=m;SB.sel=new Set();SB.gest=null;SB.cr=null;var i=LTOOLS.indexOf('sbe');
+  if(m==='move'){if(i<0)LTOOLS.push('sbe')}else if(i>=0)LTOOLS.splice(i,1);
+  try{placeLF()}catch(e){}try{draw()}catch(e){}refreshPanel();sched()}
+function gApply(fn){var it=gItem(GS.cur),o=gSelOf(it);if(!o)return;fn(o,it);try{draw()}catch(e){}}
+function gParams(){gApply(function(o,it){var e=gEntry(it);o.shp=e.idx;o.gsp=Object.assign({},GS.par[it.id]);
+  if(it.lock){o.h=o.w/e.aspect}o.w0=o.w;o.h0=o.h;SB.dirty=true})}
+function gBind(el){
+  var tb=el.querySelector('.sbtb');if(!tb)return;
+  tb.onclick=function(e){var b=e.target.closest('button');if(!b)return;
+    if(b.dataset.m){GS.open=false;gSetMode(b.dataset.m);return}
+    var id=b.dataset.s,it=gItem(id);
+    if(SB.mode==='shape'&&GS.cur===id){GS.open=!GS.open;refreshPanel();return}
+    var o=gSelOf(it);if(o){GS.par[id]=Object.assign({},GS.par[id],o.gsp||{});if(o.st){GS.st.w=o.st.w;GS.st.c=o.st.c||GS.st.c}}
+    GS.cur=id;GS.open=true;if(SB.mode!=='shape')gSetMode('shape');else refreshPanel()};
+  var w=el.querySelector('#sbgw');if(w)w.oninput=function(e){GS.st.w=+e.target.value;gApply(function(o){o.st=Object.assign({},o.st,{w:GS.st.w})})};
+  el.querySelectorAll('[data-gp]').forEach(function(i){i.oninput=function(e){var it=gItem(GS.cur);GS.par[it.id][i.dataset.gp]=+e.target.value;gParams()}});
+  el.querySelectorAll('.sbsw [data-c]').forEach(function(b){b.onclick=function(){GS.st.c=b.dataset.c;gApply(function(o){o.c=GS.st.c;o.st=Object.assign({},o.st,{c:GS.st.c})});refreshPanel()}})}
+function gBox(it,e,s,q){var dx=q[0]-s[0],dy=q[1]-s[1],w,h,cx,cy,LB=gLB();
+  if(it.line==='h'){w=Math.max(20,Math.abs(dx));h=LB;cx=s[0]+dx/2;cy=s[1]}
+  else if(it.line==='v'){w=LB;h=Math.max(20,Math.abs(dy));cx=s[0];cy=s[1]+dy/2}
+  else if(e.lock){var a=e.aspect,aw=Math.abs(dx),ah=Math.abs(dy),fit=(aw<8||ah<8)?Math.max(aw,ah*a):Math.min(aw,ah*a);w=Math.max(fit,10);h=w/a;cx=s[0]+(dx<0?-1:1)*w/2;cy=s[1]+(dy<0?-1:1)*h/2}
+  else{w=Math.max(8,Math.abs(dx));h=Math.max(8,Math.abs(dy));cx=(s[0]+q[0])/2;cy=(s[1]+q[1])/2}
+  return{x:cx,y:cy,w:w,h:h}}
+function gDefBox(it,e,q){var b=cv.width*.3,w,h,LB=gLB();
+  if(it.line==='h'){w=cv.width*.4;h=LB}else if(it.line==='v'){w=LB;h=cv.width*.4}else{w=b;h=b/e.aspect;if(h>cv.height*.5){h=cv.height*.5;w=h*e.aspect}}
+  return{x:q[0],y:q[1],w:w,h:h}}
+function gMake(it,e,bx){return{t:'c',shp:e.idx,c:GS.st.c,x:bx.x,y:bx.y,w:bx.w,h:bx.h,r:0,a:1,fo:0,st:{w:GS.st.w,c:GS.st.c,o:100},gsk:it.id,gsp:Object.assign({},GS.par[it.id])}}
+function gAdd(o){try{hFlush()}catch(x){}o.w0=o.w;o.h0=o.h;try{redo.length=0}catch(x){}ops.push(o);sel=o;try{closeAdd()}catch(x){}}
+var GC={
+  down:function(e){if(!e.isPrimary||(typeof gzOn!=='undefined'&&gzOn)||!src)return;if(e.pointerType==='mouse'&&e.button!==0)return;
+    var it=gItem(GS.cur);SB.cr={id:e.pointerId,s:pos(e),o:null,it:it,en:gEntry(it)};try{cv.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()},
+  move:function(e){var c=SB.cr;if(!c||e.pointerId!==c.id)return;var q=pos(e);
+    if(!c.o){if(Math.hypot(q[0]-c.s[0],q[1]-c.s[1])<6*K())return;c.o=gMake(c.it,c.en,gBox(c.it,c.en,c.s,q));gAdd(c.o)}
+    var b=gBox(c.it,c.en,c.s,q),o=c.o;o.x=b.x;o.y=b.y;o.w=b.w;o.h=b.h;o.w0=b.w;o.h0=b.h;try{draw()}catch(x){}},
+  up:function(e){var c=SB.cr;if(!c||(e&&e.pointerId!==c.id))return;SB.cr=null;
+    if(e&&e.type==='pointercancel'){if(c.o)GC.drop(c.o);return}
+    if(!c.o){c.o=gMake(c.it,c.en,gDefBox(c.it,c.en,c.s));gAdd(c.o)}
+    try{draw()}catch(x){}try{hFlush()}catch(x){}SB.dirty=true;gSetMode('move')},
+  drop:function(o){var i=ops.indexOf(o);if(i>=0)ops.splice(i,1);if(sel===o)sel=null;try{draw()}catch(x){}}
+};
+GS.down=GC.down;GS.move=GC.move;GS.up=GC.up;GS.cancel=function(){var c=SB.cr;SB.cr=null;if(c&&c.o)GC.drop(c.o)};
+GS.close=function(){var i=LTOOLS.indexOf('sbe');if(i>=0)LTOOLS.splice(i,1);SB.mode='region';SB.cr=null;GS.open=false};
 function refreshPanel(){if(SB.on&&tool==='sbe'){var el=$('#panel');if(el)window.SBP(el)}}
 window.SBP=function(el){
-  var cnt=SB.sel.size;
+  try{if(SB.on&&sigNow()!==SB.sig){SB.dirty=true;ensure()}}catch(e){}
+  var cnt=SB.sel.size,tb0=el.querySelector('.sbtb'),sl0=tb0?tb0.scrollLeft:0;
   var sq=function(id,cls,ic,lb,dis,al){return'<button class="sbq '+cls+'" id="'+id+'"'+(dis?' disabled':'')+' aria-label="'+al+'"><svg viewBox="0 0 24 24">'+ic+'</svg><span>'+lb+'</span></button>'};
-  el.innerHTML='<div class="sbw"><div class="row sbr">'
-   +sq('sbund','','<path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11"/>','Undo',false,'Undo')
-   +sq('sbred','','<path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 000 11H13"/>','Redo',false,'Redo')
+  el.innerHTML='<div class="sbw">'+gHtml()+'<div class="row sbr">'
    +sq('sbauto',SB.auto?'on':'','<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>','Auto',false,'Auto delete on release')
    +sq('sbhard',SB.hard?'on':'','<path d="M4 7h16M4 12h16M4 17h10M18 15l3 3m0-3l-3 3"/>','Lines',false,'Delete region boundary lines too')
    +sq('sbdel','dl','<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/>',cnt?'Delete '+cnt:'Delete',!cnt,'Delete selected regions')
    +sq('sbclr','cl','<path d="M12 21a9 9 0 100-18 9 9 0 000 18zM9 9l6 6M15 9l-6 6"/>','Clear',!cnt,'Clear selection')+'</div>'
-   +'<div class="infp" id="sbinfp" hidden style="position:static;max-width:none;margin:0 0 6px;padding:8px 10px;box-shadow:none">'+(SB.auto?(SB.hard?'Region par ungli ghumao: hatch dikhega, ungli uthate hi region aur uski saari boundary lines delete. "Lines" off karne par shared lines bachi rehti hain.':'Region par ungli ghumao: hatch dikhega, ungli uthate hi region delete. Dusri regions se shared lines bachi rehti hain ("Lines" on karne par wo bhi hatengi).'):'Regions chuno (tap / drag), phir Delete dabao.')+'</div>'
+   +'<div class="infp" id="sbinfp" hidden style="position:static;max-width:none;margin:0 0 6px;padding:8px 10px;box-shadow:none">'+(SB.auto?(SB.hard?'Region par ungli ghumao: hatch dikhega, ungli uthate hi region aur uski saari boundary lines delete. Kisi bhi line (bahar nikli ya beech wali) par cross-drag karein (line ko aar-paar kaatein, ya uske saath saath chalein) to sirf wo line chunti hai; line par seedha tap bhi chalta hai. "Lines" off karne par shared lines bachi rehti hain.':'Region par ungli ghumao: hatch dikhega, ungli uthate hi region delete. Dusri regions se shared lines bachi rehti hain ("Lines" on karne par wo bhi hatengi).'):'Regions chuno (tap / drag), phir Delete dabao.')+'</div>'
    +'<label class="s">Touch<input type="range" id="sbtol" min="4" max="40" value="'+SB.tol+'" data-sfx="px"></label>'
    +'<label class="s">Gap close<input type="range" id="sbgap" min="0" max="24" value="'+SB.gap+'" data-sfx="px"></label>'
-   +'</div><button class="infb" id="sbinfo" aria-label="Info" aria-expanded="false">i</button>';
+   +'</div><button class="infb" id="sbinfo" aria-label="Info" aria-expanded="false" style="top:78px">i</button>';
   $('#sbinfo').onclick=function(e){e.stopPropagation();var p=$('#sbinfp');p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden))};
   $('#sbinfp').onclick=function(){this.hidden=true};
-  var u=$('#undo'),r=$('#redo'),bu=$('#sbund'),br=$('#sbred');
-  bu.disabled=!u||u.disabled;br.disabled=!r||r.disabled;
-  bu.onclick=function(){if(u&&!u.disabled){u.click();after()}};br.onclick=function(){if(r&&!r.disabled){r.click();after()}};
   $('#sbauto').onclick=function(){SB.auto=!SB.auto;SB.sel=new Set();refreshPanel();sched()};
   $('#sbdel').onclick=function(){if(SB.sel.size)doDelete(new Set(SB.sel))};
   $('#sbhard').onclick=function(){SB.hard=!SB.hard;refreshPanel()};
@@ -5106,18 +5427,27 @@ window.SBP=function(el){
   $('#sbtol').oninput=function(e){SB.tol=+e.target.value;sched()};
   $('#sbgap').onchange=function(e){SB.gap=+e.target.value;SB.dirty=true;ensure();sched()};
   $('#sbgap').oninput=function(e){SB.gap=+e.target.value};
+  gBind(el);{var tb1=el.querySelector('.sbtb');if(tb1)tb1.scrollLeft=sl0}
   if(typeof sEnh==='function')sEnh()};
-function after(){setTimeout(function(){SB.dirty=true;ensure();refreshPanel();sched()},120)}
-window.sbOpen=function(){SB.on=true;SB.sel=new Set();SB.gest=null;SB.dirty=true;ov();mag();
+window.sbOpen=function(){SB.mode='region';GS.open=false;SB.on=true;SB.sel=new Set();SB.gest=null;SB.dirty=true;ov();mag();
   cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-  if(!ensure())toast('Pehle canvas par outline shapes ya PNG outline layer rakhein');else toast(((SB.G?SB.G.faces.length:0)+SB.rast.reduce(function(a,R){return a+R.m.faces.length-1},0))+' regions mile. Ungli se region par ghumao');
+  if(!ensure())toast('Toolbar se shape chunein, phir canvas par drag karke banayein');else toast(((SB.G?SB.G.faces.length:0)+SB.rast.reduce(function(a,R){return a+R.m.faces.length-1},0))+' regions mile. Ungli se region par ghumao');
   place();sched()};
-window.sbClose=function(){SB.on=false;SB.gest=null;SB.sel=new Set();
+window.sbClose=function(){GS.close();SB.on=false;SB.gest=null;SB.sel=new Set();
   cv.removeEventListener('pointerdown',down);cv.removeEventListener('pointermove',move);cv.removeEventListener('pointerup',up);cv.removeEventListener('pointercancel',up);
   var o=document.getElementById('sbo');if(o)o.remove();var m=document.getElementById('sbmag');if(m)m.remove()};
 window.sbSync=function(){if(SB.on){place();sched()}};
 window.SBE={state:SB,rebuild:rebuild,ensure:ensure,doDelete:doDelete,pick:function(x,y){ensure();return SBG.pick(SB.G,x,y,SB.tol*K())}};
 })();
+
+/* ===== Magnet toggle logic ===== */
+(function(){var KEY='rg_mag',on=true;try{on=localStorage.getItem(KEY)!=='0'}catch(e){}
+  window.MAGON=on;
+  function paint(){var b=document.getElementById('magbtn');if(!b)return;b.classList.toggle('off',!window.MAGON);b.setAttribute('aria-pressed',String(!!window.MAGON))}
+  function init(){var b=document.getElementById('magbtn');if(!b)return;paint();
+    b.addEventListener('click',function(){window.MAGON=!window.MAGON;try{localStorage.setItem(KEY,window.MAGON?'1':'0')}catch(e){}paint();
+      try{gd={xs:[],ys:[]};draw()}catch(e){}try{toast(window.MAGON?'Magnet ON: layers kinaron se chipkengi':'Magnet OFF: layers freely move hongi')}catch(e){}})}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();
 
 </script>
 </body>
